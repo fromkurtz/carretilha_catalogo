@@ -209,6 +209,7 @@
 
   function renderLista() {
     $("titulo-lista").hidden = lista.length === 0;
+    $("recuperar").hidden = !lista.some((p) => p.linkFornecedor);
     $("lista-produtos").replaceChildren(
       ...lista
         .slice()
@@ -526,6 +527,58 @@
       const fotos = await Promise.all(arquivos.map(reduzir));
       status.textContent = "Publicando…";
       const aviso = editando ? await salvarEdicao(dados, fotos, removidas) : await publicar(dados, fotos);
+      await abrirPainel();
+      $("painel-resumo").textContent = aviso + " " + $("painel-resumo").textContent;
+    } catch (err) {
+      erro.textContent = err.message;
+    } finally {
+      status.textContent = "";
+      botao.disabled = false;
+    }
+  });
+
+  /* ---------- Recuperar links salvos com uma senha antiga ---------- */
+  $("form-recuperar").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const antiga = $("senha-antiga").value;
+    const status = $("recuperar-status");
+    const erro = $("recuperar-erro");
+    const botao = $("recuperar-botao");
+    erro.textContent = "";
+    status.textContent = "";
+    if (!antiga) return void (erro.textContent = "Digite a senha antiga.");
+    if (antiga === senhaSessao) return void (erro.textContent = "Essa é a senha atual. Digite a antiga.");
+
+    botao.disabled = true;
+    try {
+      status.textContent = "Tentando abrir os links…";
+      const recuperados = new Map();
+      for (const p of lista) {
+        if (!p.linkFornecedor) continue;
+        try {
+          recuperados.set(p.id, await decifrar(antiga, p.linkFornecedor));
+        } catch (e2) {
+          /* não abre com esta senha: segue para o próximo */
+        }
+      }
+      if (!recuperados.size) throw new Error("Essa senha não abriu nenhum link. Confira e tente outra.");
+
+      status.textContent = "Salvando com a senha atual…";
+      const aviso = await commitar(async (atual) => {
+        let n = 0;
+        for (const p of atual) {
+          if (recuperados.has(p.id)) {
+            p.linkFornecedor = await cifrar(senhaSessao, recuperados.get(p.id));
+            n++;
+          }
+        }
+        return {
+          mensagem: "Recupera links de fornecedores",
+          resultado: n + (n === 1 ? " link recuperado" : " links recuperados") + " e salvos com a senha atual.",
+        };
+      });
+      $("senha-antiga").value = "";
+      $("recuperar").open = false;
       await abrirPainel();
       $("painel-resumo").textContent = aviso + " " + $("painel-resumo").textContent;
     } catch (err) {

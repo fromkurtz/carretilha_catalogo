@@ -63,6 +63,19 @@
         <button class="botao" id="abrir-form" type="button">Adicionar produto</button>
         <button class="botao botao-sec" id="sair" type="button">Sair</button>
       </div>
+      <details id="recuperar" class="recuperar" hidden>
+        <summary>Links que não abrem? Recuperar com a senha antiga</summary>
+        <form id="form-recuperar">
+          <div class="campo">
+            <label for="senha-antiga">Senha antiga</label>
+            <input id="senha-antiga" type="password" autocomplete="off">
+            <small>Os links que abrirem com essa senha são salvos de novo com a senha atual.</small>
+          </div>
+          <p id="recuperar-status" class="status" role="status"></p>
+          <p id="recuperar-erro" class="erro" role="alert"></p>
+          <button class="botao botao-pequeno" id="recuperar-botao" type="submit">Tentar recuperar</button>
+        </form>
+      </details>
       <h2 id="titulo-lista" hidden>Produtos cadastrados</h2>
       <ul id="lista-produtos" class="lista-admin"></ul>
     </section>
